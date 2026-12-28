@@ -1,154 +1,112 @@
-# PlaceTrack — Placement Tracker
+# PlaceTrack — Java Placement Tracker
 
-A modern, full-stack job application tracker built with React, Node.js, Express, and MongoDB. Features a Kanban board with drag-and-drop, analytics dashboard, smart reminders, and more.
+A personal job-search workspace for organizing applications, tracking interview progress and scheduling follow-ups. Version 2 rebuilds the original MERN project using **Java 21, Spring Boot, MySQL and vanilla HTML/CSS/JavaScript**. The previous implementation remains available in the repository's Git history (commit `7e374fb`).
 
-## ✨ Features
+## Features
 
-- **JWT Authentication** — Secure signup/login/logout with token-based auth
-- **Kanban Board** — Drag-and-drop cards between status columns (Applied → OA → Interview → Offer → Rejected)
-- **Dashboard Analytics** — Stats cards, status distribution pie chart, conversion funnel
-- **Application Management** — Full CRUD with search, filters, and expandable notes
-- **Smart Reminders** — Interview and deadline tracking with overdue indicators
-- **Export** — Download applications as CSV or PDF
-- **Responsive Design** — Works on desktop and mobile
-- **Toast Notifications** — Real-time feedback for all actions
+- Sign up, sign in and sign out with Spring Security, BCrypt password hashes and server-side sessions.
+- Create, edit, search, filter and delete applications; track Applied, OA, Interview, Offer and Rejected.
+- Kanban status drag-and-drop plus an accessible status selector and list view.
+- Status analytics with totals and distribution bars; CSV export and browser Print / Save as PDF.
+- Link reminders to individual applications, track overdue items and mark them done.
+- Per-account ownership checks, request validation, CSRF protection and CSV formula-injection protection.
 
-## 🛠 Tech Stack
+## Architecture
 
-| Layer | Tech |
-|-------|------|
-| Frontend | React 18, Vite, Tailwind CSS v4 |
-| Drag & Drop | @dnd-kit/core + @dnd-kit/sortable |
-| Charts | Recharts |
-| Backend | Node.js, Express |
-| Database | MongoDB + Mongoose |
-| Auth | JWT + bcryptjs |
-| Notifications | react-hot-toast |
-
-## 📁 Project Structure
-
-```
-├── backend/
-│   ├── config/          # Database connection
-│   ├── controllers/     # Route handlers
-│   ├── middleware/       # Auth, validation, error handling
-│   ├── models/          # Mongoose schemas
-│   ├── routes/          # Express routes
-│   ├── utils/           # Seed data script
-│   └── server.js        # Entry point
-│
-├── frontend/
-│   └── src/
-│       ├── components/  # Reusable UI components
-│       ├── context/     # Auth context provider
-│       ├── pages/       # Page-level components
-│       ├── services/    # API service modules
-│       ├── utils/       # Constants and helpers
-│       └── App.jsx      # Root component with routing
+```mermaid
+flowchart LR
+  B["HTML / CSS / JS browser"] -->|"JSON REST + session cookie"| S["Spring Security"]
+  S --> C["REST controllers"]
+  C --> R["Spring Data JPA repositories"]
+  R --> D[("MySQL 8")]
 ```
 
-## 🚀 Setup Instructions
+| Layer | Tools |
+| --- | --- |
+| Frontend | HTML5, CSS3, JavaScript (Fetch API) |
+| Backend | Java 21, Spring Boot 3.5, Spring MVC |
+| Persistence | Spring Data JPA / Hibernate, MySQL 8 |
+| Security | Spring Security, BCrypt, session auth, CSRF |
+| Testing | JUnit, MockMvc, H2, MySQL CI |
+| Build | Maven, GitHub Actions |
 
-### Prerequisites
-- Node.js 18+
-- MongoDB (local or [MongoDB Atlas](https://www.mongodb.com/atlas))
+## Run locally
 
-### 1. Clone and Install
+Prerequisites: Java 21, Maven 3.9+, MySQL 8 (or Docker Compose).
+
+**Option A — existing MySQL:** create a `placetrack` schema and a dedicated local user with access to that schema. Set `DB_USER`, `DB_PASSWORD` and optionally `DB_URL` (default: `jdbc:mysql://localhost:3306/placetrack`).
+
+**Option B — Docker Compose:** start a local MySQL container. Set a local development password first (do not commit it).
+
+Linux / macOS:
 
 ```bash
-# Backend
-cd backend
-npm install
-
-# Frontend
-cd ../frontend
-npm install
+export DB_PASSWORD='replace-with-your-local-password'
+docker compose up -d --wait
+mvn spring-boot:run
 ```
 
-### 2. Configure Environment Variables
+Windows PowerShell:
 
-**Backend** (`backend/.env`):
-```env
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/placement-tracker
-JWT_SECRET=your_secret_key_here
-JWT_EXPIRE=7d
-NODE_ENV=development
-FRONTEND_URL=http://localhost:5173
+```powershell
+$env:DB_PASSWORD = "replace-with-your-local-password"
+docker compose up -d --wait
+mvn spring-boot:run
 ```
 
-**Frontend** (`frontend/.env`):
-```env
-VITE_API_URL=http://localhost:5000/api
+Open **http://127.0.0.1:8080**, create an account and add your own applications. No seeded credentials or personal data are included. For local MySQL authentication issues, use TLS or consult MySQL's connector documentation; never disable TLS for a remote production database.
+
+## Project structure
+
+```
+src/main/java/com/placetrack/
+  PlaceTrackApplication.java   # Application entry point
+  SecurityConfig.java          # Login, sessions, CSRF
+  AuthController.java          # Signup and profile
+  Account.java                 # Account entity
+  Job.java                     # Application entity
+  Reminder.java                # Reminder entity
+  Repositories.java            # Spring Data queries
+  JobController.java           # Application CRUD, stats, CSV
+  ReminderController.java      # Reminder CRUD
+  ApiErrors.java               # Error responses
+src/main/resources/
+  static/                      # HTML, CSS, vanilla JS
+  application.properties       # Environment-based configuration
+src/test/java/com/placetrack/   # Integration tests
 ```
 
-### 3. Seed Sample Data (Optional)
+## API
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | /api/auth/csrf | Obtain CSRF token |
+| POST | /api/auth/signup | Create account |
+| POST | /api/auth/login | Form login |
+| POST | /api/auth/logout | End session |
+| GET | /api/auth/me | Profile |
+| GET, POST | /api/applications | List and create |
+| GET, PUT, DELETE | /api/applications/{id} | Read, update, delete |
+| PATCH | /api/applications/{id}/status | Move status |
+| GET | /api/applications/stats | Per-user counts |
+| GET | /api/applications/export/csv | Download CSV |
+| GET, POST | /api/reminders | List and create |
+| PUT, DELETE | /api/reminders/{id} | Update and delete |
+| PATCH | /api/reminders/{id}/complete | Toggle completion |
+
+All mutations require a CSRF token and all application/reminder operations require authentication. The app serves the frontend and API from the same origin.
+
+## Tests
 
 ```bash
-cd backend
-npm run seed
+mvn test
 ```
 
-This creates a test user and 12 sample applications:
-- **Email:** john@example.com
-- **Password:** password123
+Integration tests exercise the HTTP endpoints including authentication, CSRF checks, cross-account isolation, invalid input, status changes, export and linked-reminder cleanup. H2 is used by default; GitHub Actions is configured to repeat the suite on a dedicated disposable MySQL test database. Never point the tests at a real database: they recreate their schema.
 
-### 4. Start Development Servers
+## Scope and migration notes
 
-```bash
-# Terminal 1 - Backend
-cd backend
-npm run dev
-
-# Terminal 2 - Frontend
-cd frontend
-npm run dev
-```
-
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:5000
-
-## 📊 API Endpoints
-
-### Auth
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/signup` | Register |
-| POST | `/api/auth/login` | Login |
-| GET | `/api/auth/me` | Get profile |
-
-### Applications
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/applications` | List (with filters) |
-| POST | `/api/applications` | Create |
-| PUT | `/api/applications/:id` | Update |
-| PATCH | `/api/applications/:id/status` | Update status |
-| DELETE | `/api/applications/:id` | Delete |
-| GET | `/api/applications/stats` | Analytics |
-| GET | `/api/applications/export/csv` | Export CSV |
-
-### Reminders
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/reminders` | List all |
-| POST | `/api/reminders` | Create |
-| PUT | `/api/reminders/:id` | Update |
-| DELETE | `/api/reminders/:id` | Delete |
-| PATCH | `/api/reminders/:id/complete` | Toggle done |
-
-## 🚢 Deployment
-
-### Frontend (Vercel/Netlify)
-1. Set build command: `npm run build`
-2. Set output directory: `dist`
-3. Set env var: `VITE_API_URL=https://your-backend-url.com/api`
-
-### Backend (Render)
-1. Set build command: `npm install`
-2. Set start command: `npm start`
-3. Set env vars (PORT, MONGODB_URI, JWT_SECRET, FRONTEND_URL)
-
-## 📝 License
-
-MIT
+- This is an educational/local prototype, not a hosted production service. Reminders are in-app, not email or push notifications. PDF uses browser print.
+- Existing MongoDB records are **not** automatically migrated; the new MySQL schema starts empty. Keep original data backups.
+- For production, configure HTTPS and secure cookies, migration tooling, database privileges, monitoring and authentication abuse protections.
+- The Java migration was AI-assisted. Review the source and run the app before presenting it as a portfolio project. Suggested learning exercise: implement date-range filters using Spring Data query methods and write the accompanying tests.
